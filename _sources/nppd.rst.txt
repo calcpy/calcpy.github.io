@@ -1,0 +1,27 @@
+Python-Numpy-Pandas Compatible Functions
+========================================
+
+``calcpy`` provides some utility functions to provide a consistent interface to scaler, ``np.ndarray``, ``pd.Series``, and ``pd.DataFrame``.
+
+----------
+Properties
+----------
+
+.. autofunction:: calcpy.shape
+.. autofunction:: calcpy.ndim
+.. autofunction:: calcpy.size
+.. autofunction:: calcpy.empty
+
+------------------
+Create and Compute
+------------------
+
+.. autofunction:: calcpy.broadcast_first
+.. autofunction:: calcpy.full_like
+.. autofunction:: calcpy.mapi
+
+-------
+Compare
+-------
+
+.. autofunction:: calcpy.overall_equal

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>calcpy._fun &#8212; calcpy  documentation</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=362ab14a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=0f882399" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="related navigation">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">calcpy  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">calcpy._fun</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <h1>Source code for calcpy._fun</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span> <span class="nn">functools</span> <span class="kn">import</span> <span class="n">wraps</span>
+<span class="kn">from</span> <span class="nn">inspect</span> <span class="kn">import</span> <span class="n">signature</span><span class="p">,</span> <span class="n">Parameter</span>
+
+
+<div class="viewcode-block" id="curry">
+<a class="viewcode-back" href="../../fun.html#calcpy.curry">[docs]</a>
+<span class="k">def</span> <span class="nf">curry</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Fill arguments of a callable.</span>
+
+<span class="sd">    If you want to fill positional arguments in the middle without filling argumetns in the begining,</span>
+<span class="sd">    you can use ``prioritize()`` to move those positional parameter to the beginning,</span>
+<span class="sd">    and then fill them using this ``curry()``.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        args (tuple): Positional arguments to fill.</span>
+<span class="sd">        kwargs (dict): Keyword arguments to fill.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Callable[callable, callable]:</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        Use as a decorator:</span>
+
+<span class="sd">        &gt;&gt;&gt; @curry(2, 3)</span>
+<span class="sd">        ... def muladd(a, b, c):</span>
+<span class="sd">        ...     return a * b + c</span>
+<span class="sd">        &gt;&gt;&gt; muladd(4)</span>
+<span class="sd">        10</span>
+
+<span class="sd">        Use as a decorator, together with ``prioritize()``:</span>
+
+<span class="sd">        &gt;&gt;&gt; from calcpy.fun import prioritize</span>
+<span class="sd">        &gt;&gt;&gt; @curry(2, 3)</span>
+<span class="sd">        ... @prioritize(-2, -1)</span>
+<span class="sd">        ... def muladd(a, b, c):</span>
+<span class="sd">        ...     return a * b + c</span>
+<span class="sd">        &gt;&gt;&gt; muladd(4)</span>
+<span class="sd">        14</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="nf">wrapper</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+        <span class="nd">@wraps</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">def</span> <span class="nf">fun</span><span class="p">(</span><span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="o">**</span><span class="n">keywordarguments</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">f</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="o">**</span><span class="n">keywordarguments</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">fun</span>
+    <span class="k">return</span> <span class="n">wrapper</span></div>
+
+
+
+<div class="viewcode-block" id="extargs">
+<a class="viewcode-back" href="../../fun.html#calcpy.extargs">[docs]</a>
+<span class="k">def</span> <span class="nf">extargs</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Enhance a function so that it can accept unused parameters.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        mode (optional): Method to resolve when both positional argument and</span>
+<span class="sd">            keyword argument tries to write to the same parameter.</span>
+<span class="sd">            The default value ``None`` means to raise when there are conflicts.</span>
+<span class="sd">            ``inspect.Parameter.POSITIONAL_ONLY`` means to use the values in positional arguments.</span>
+<span class="sd">            ``inspect.Parameter.KEYWORD_ONLY`` means to use the values in keyword arguments.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        callable: Decorator that enhances the target function with parameter filtering.</span>
+
+<span class="sd">    Examples:</span>
+
+<span class="sd">        Enrich a function so that it can accept additional parameters, overwriting default values.</span>
+
+<span class="sd">        &gt;&gt;&gt; def print_fixed(a, /, b, c=&quot;c&quot;, *, d, e=&quot;e&quot;):  # fixed parameters</span>
+<span class="sd">        ...     print(f&quot;a={a}, b={b}, c={c}, d={d}, e={e}&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; eprint_fixed = extargs()(print_fixed)</span>
+<span class="sd">        &gt;&gt;&gt; eprint_fixed(0, 1, 2, 3, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        a=0, b=1, c=2, d=D, e=E</span>
+
+<span class="sd">        Use default values.</span>
+
+<span class="sd">        &gt;&gt;&gt; eprint_fixed(0, 1, d=&quot;D&quot;)</span>
+<span class="sd">        a=0, b=1, c=c, d=D, e=e</span>
+
+<span class="sd">        Raise due to missing obligatory positional arguments.</span>
+
+<span class="sd">        &gt;&gt;&gt; eprint_fixed(c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        TypeError: missing a required argument: &#39;a&#39;</span>
+
+<span class="sd">        Raise due to missing obligatory keyword arguments.</span>
+
+<span class="sd">        &gt;&gt;&gt; eprint_fixed(0, 1)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        TypeError: missing a required argument: &#39;d&#39;</span>
+
+<span class="sd">        Raise due to the conflict between positional arguments and keyword arguments.</span>
+
+<span class="sd">        &gt;&gt;&gt; eprint_fixed(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        TypeError: multiple values for argument &#39;c&#39;</span>
+
+<span class="sd">        Use positional argument values when conflicting.</span>
+
+<span class="sd">        &gt;&gt;&gt; import inspect</span>
+<span class="sd">        &gt;&gt;&gt; pprint_fixed = extargs(inspect.Parameter.POSITIONAL_ONLY)(print_fixed)</span>
+<span class="sd">        &gt;&gt;&gt; pprint_fixed(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        a=0, b=1, c=2, d=D, e=E</span>
+
+<span class="sd">        Use keyword argument values when conflicting.</span>
+
+<span class="sd">        &gt;&gt;&gt; kprint_fixed = extargs(inspect.Parameter.KEYWORD_ONLY)(print_fixed)</span>
+<span class="sd">        &gt;&gt;&gt; kprint_fixed(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        a=0, b=1, c=C, d=D, e=E</span>
+
+<span class="sd">        Deal with varied arguments.</span>
+
+<span class="sd">        &gt;&gt;&gt; def print_var(a, /, b, c=&quot;c&quot;, *args, d, e=&quot;e&quot;, **kwargs):  # var parameters</span>
+<span class="sd">        ...     print(f&quot;a={a}, b={b}, c={c}, args={args}, d={d}, e={e}, kwargs={kwargs}&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; eprint_var = extargs()(print_var)</span>
+<span class="sd">        &gt;&gt;&gt; eprint_var(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        TypeError: multiple values for argument &#39;c&#39;</span>
+<span class="sd">        &gt;&gt;&gt; pprint_var = extargs(inspect.Parameter.POSITIONAL_ONLY)(print_var)</span>
+<span class="sd">        &gt;&gt;&gt; pprint_var(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        a=0, b=1, c=2, args=(3,), d=D, e=E, kwargs={&#39;f&#39;: &#39;F&#39;}</span>
+<span class="sd">        &gt;&gt;&gt; kprint_var = extargs(inspect.Parameter.KEYWORD_ONLY)(print_var)</span>
+<span class="sd">        &gt;&gt;&gt; kprint_var(0, 1, 2, 3, c=&quot;C&quot;, d=&quot;D&quot;, e=&quot;E&quot;, f=&quot;F&quot;)</span>
+<span class="sd">        a=0, b=1, c=C, args=(3,), d=D, e=E, kwargs={&#39;f&#39;: &#39;F&#39;}</span>
+
+<span class="sd">        Raise due to missing obligatory keyword arguments, when the original function has varied arguments.</span>
+
+<span class="sd">        &gt;&gt;&gt; eprint_var(d=&quot;D&quot;)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        TypeError: missing a required argument: &#39;a&#39;</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">def</span> <span class="nf">decorator</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+        <span class="n">sig</span> <span class="o">=</span> <span class="n">signature</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">parameters</span>
+
+        <span class="c1"># Identify parameter characteristics</span>
+        <span class="n">has_var_args</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">param</span><span class="o">.</span><span class="n">VAR_POSITIONAL</span> <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">has_var_kwargs</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">param</span><span class="o">.</span><span class="n">VAR_KEYWORD</span> <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">max_positional</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
+            <span class="mi">1</span> <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">POSITIONAL_ONLY</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="nd">@wraps</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">def</span> <span class="nf">wrapper</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+            <span class="c1"># Process positional arguments</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">has_var_args</span><span class="p">:</span>
+                <span class="n">args</span> <span class="o">=</span> <span class="n">args</span><span class="p">[:</span><span class="n">max_positional</span><span class="p">]</span>
+
+            <span class="c1"># Filter keyword arguments</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">has_var_kwargs</span><span class="p">:</span>
+                <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                    <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">params</span> <span class="ow">and</span> <span class="n">params</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">,</span> <span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">)</span>
+                <span class="p">}</span>
+
+            <span class="c1"># Conflict resolution</span>
+            <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="n">Parameter</span><span class="o">.</span><span class="n">KEYWORD_ONLY</span><span class="p">:</span>
+                <span class="c1"># Update positional argument values</span>
+                <span class="n">new_args</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+                    <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
+                        <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+                            <span class="n">new_args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">kwargs</span><span class="p">[</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="p">])</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">new_args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+                <span class="n">args</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">new_args</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">mode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># inspect.Parameter.POSITIONAL_ONLY or KEYWORD_ONLY</span>
+                <span class="c1"># Remove conflicting keys</span>
+                <span class="n">position_assigned</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+                    <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="ow">and</span> <span class="n">param</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">POSITIONAL_ONLY</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">):</span>
+                        <span class="n">position_assigned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+                <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                    <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">position_assigned</span>
+                <span class="p">}</span>
+
+            <span class="c1"># Bind and execute</span>
+            <span class="n">bound_args</span> <span class="o">=</span> <span class="n">sig</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="n">bound_args</span><span class="o">.</span><span class="n">apply_defaults</span><span class="p">()</span>
+            <span class="n">fun</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="o">*</span><span class="n">bound_args</span><span class="o">.</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">bound_args</span><span class="o">.</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">fun</span>
+
+        <span class="k">return</span> <span class="n">wrapper</span>
+    <span class="k">return</span> <span class="n">decorator</span></div>
+
+</pre></div>
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="main navigation">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="related navigation">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">calcpy  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">calcpy._fun</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright .
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 7.3.7.
+    </div>
+  </body>
+</html>

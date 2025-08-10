@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>calcpy._nppd &#8212; calcpy  documentation</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=362ab14a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=0f882399" />
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+  </head><body>
+    <div class="related" role="navigation" aria-label="related navigation">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             accesskey="I">index</a></li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">calcpy  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">calcpy._nppd</a></li> 
+      </ul>
+    </div>  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <h1>Source code for calcpy._nppd</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;Extensions to numpy and pandas.&quot;&quot;&quot;</span>
+<span class="kn">import</span> <span class="nn">datetime</span>
+<span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">inf</span>
+<span class="kn">from</span> <span class="nn">numbers</span> <span class="kn">import</span> <span class="n">Number</span>
+<span class="kn">import</span> <span class="nn">sys</span>
+
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+
+<span class="kn">from</span> <span class="nn">.typing</span> <span class="kn">import</span> <span class="n">ListLike</span><span class="p">,</span> <span class="n">NDFrame</span>
+
+
+<div class="viewcode-block" id="overall_equal">
+<a class="viewcode-back" href="../../nppd.html#calcpy.overall_equal">[docs]</a>
+<span class="k">def</span> <span class="nf">overall_equal</span><span class="p">(</span><span class="n">loper</span><span class="p">,</span> <span class="n">roper</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check whether two operands are exactly equal as a whole.</span>
+
+<span class="sd">    It behaves like ``np.array_equal`` for ``np.ndarray``, and</span>
+<span class="sd">    ``loper.equals(roper)`` for ``pd.Series`` and ``pd.DataFrame``.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        loper (number | list | tuple | np.ndarray | pd.Series | pd.DataFrame):</span>
+<span class="sd">        roper (number | list | tuple | np.ndarray | pd.Series | pd.DataFrame):</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool:</span>
+
+<span class="sd">    Examples:</span>
+
+<span class="sd">        Compare lists.</span>
+
+<span class="sd">        &gt;&gt;&gt; overall_equal([1, 2, 3], [1, 2, 3])</span>
+<span class="sd">        True</span>
+
+<span class="sd">        Compare ``pd.DataFrame``.</span>
+
+<span class="sd">        &gt;&gt;&gt; import pandas as pd</span>
+<span class="sd">        &gt;&gt;&gt; df = pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0])</span>
+<span class="sd">        &gt;&gt;&gt; overall_equal(df, df+0)</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; overall_equal(df, df+1)</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; overall_equal(df, df.iloc[:, 0])</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; overall_equal(df[&quot;A&quot;], df[&quot;B&quot;]-1)</span>
+<span class="sd">        True</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">loper</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">roper</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">loper</span><span class="p">,</span> <span class="n">NDFrame</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">loper</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">roper</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">loper</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">loper</span><span class="p">,</span> <span class="n">roper</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">loper</span> <span class="o">==</span> <span class="n">roper</span></div>
+
+
+
+<div class="viewcode-block" id="shape">
+<a class="viewcode-back" href="../../nppd.html#calcpy.shape">[docs]</a>
+<span class="k">def</span> <span class="nf">shape</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the shape of an argument.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        arg</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple:</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; shape(1)</span>
+<span class="sd">        ()</span>
+<span class="sd">        &gt;&gt;&gt; shape([1, 2, 3])</span>
+<span class="sd">        (3,)</span>
+<span class="sd">        &gt;&gt;&gt; shape(np.array([1, 2, 3]))</span>
+<span class="sd">        (3,)</span>
+<span class="sd">        &gt;&gt;&gt; shape(pd.Series([1, 2, 3]))</span>
+<span class="sd">        (3,)</span>
+<span class="sd">        &gt;&gt;&gt; shape(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]))</span>
+<span class="sd">        (1, 2)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;shape&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">arg</span><span class="o">.</span><span class="n">shape</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;__len__&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">arg</span><span class="p">),)</span>
+    <span class="k">return</span> <span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="ndim">
+<a class="viewcode-back" href="../../nppd.html#calcpy.ndim">[docs]</a>
+<span class="k">def</span> <span class="nf">ndim</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the number of dimensions of an argument.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        arg</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        int:</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; ndim(1)</span>
+<span class="sd">        0</span>
+<span class="sd">        &gt;&gt;&gt; ndim([1, 2, 3])</span>
+<span class="sd">        1</span>
+<span class="sd">        &gt;&gt;&gt; ndim(np.array([1, 2, 3]))</span>
+<span class="sd">        1</span>
+<span class="sd">        &gt;&gt;&gt; ndim(pd.Series([1, 2, 3]))</span>
+<span class="sd">        1</span>
+<span class="sd">        &gt;&gt;&gt; ndim(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]))</span>
+<span class="sd">        2</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;ndim&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">arg</span><span class="o">.</span><span class="n">ndim</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;__len__&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="mi">0</span></div>
+
+
+
+<div class="viewcode-block" id="size">
+<a class="viewcode-back" href="../../nppd.html#calcpy.size">[docs]</a>
+<span class="k">def</span> <span class="nf">size</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the size of an argument.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        arg</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        int:</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; size(1)</span>
+<span class="sd">        1</span>
+<span class="sd">        &gt;&gt;&gt; size([1, 2, 3])</span>
+<span class="sd">        3</span>
+<span class="sd">        &gt;&gt;&gt; size(np.array([1, 2, 3]))</span>
+<span class="sd">        3</span>
+<span class="sd">        &gt;&gt;&gt; size(pd.Series([1, 2, 3]))</span>
+<span class="sd">        3</span>
+<span class="sd">        &gt;&gt;&gt; size(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]))</span>
+<span class="sd">        2</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;size&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">arg</span><span class="o">.</span><span class="n">size</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="s2">&quot;__len__&quot;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">1</span></div>
+
+
+
+<div class="viewcode-block" id="empty">
+<a class="viewcode-back" href="../../nppd.html#calcpy.empty">[docs]</a>
+<span class="k">def</span> <span class="nf">empty</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check whether it is empty.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        arg:</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool:</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; empty(1)</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; empty([])</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; empty([1, 2, 3])</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; empty(np.array([1, 2, 3]))</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; empty(pd.Series([1, 2, 3]))</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; empty(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]))</span>
+<span class="sd">        False</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">size</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span></div>
+
+
+
+<div class="viewcode-block" id="full_like">
+<a class="viewcode-back" href="../../nppd.html#calcpy.full_like">[docs]</a>
+<span class="k">def</span> <span class="nf">full_like</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">fill_value</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create a np.array or pd.Series or pd.DataFrame with the same shape as template.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        template (list | tuple | np.ndarray | pd.Series | pd.DataFrame):</span>
+<span class="sd">        fill_value : Value to populate.</span>
+<span class="sd">        **kwargs: Keyword arguments for ``np.full_alike()``, ``pd.Series()``, or ``pd.DataFrame()``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list | tuple | np.ndarray | pd.Series | pd.DataFrame:</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        TypeError:</span>
+
+<span class="sd">    Examples:</span>
+
+<span class="sd">        Create list and tuple.</span>
+
+<span class="sd">        &gt;&gt;&gt; full_like([1, 2, 3], 0)</span>
+<span class="sd">        [0, 0, 0]</span>
+<span class="sd">        &gt;&gt;&gt; full_like((1, 2, 3), 0)</span>
+<span class="sd">        (0, 0, 0)</span>
+
+<span class="sd">        Create ``np.array``.</span>
+
+<span class="sd">        &gt;&gt;&gt; full_like(np.array([1, 2, 3]), 0)</span>
+<span class="sd">        array([0, 0, 0])</span>
+
+<span class="sd">        Create ``pd.Series`` and ``pd.DataFrame``.</span>
+
+<span class="sd">        &gt;&gt;&gt; full_like(pd.Series([1, 2, 3]), 0)</span>
+<span class="sd">        0    0</span>
+<span class="sd">        1    0</span>
+<span class="sd">        2    0</span>
+<span class="sd">        dtype: int64</span>
+<span class="sd">        &gt;&gt;&gt; full_like(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]), 0)</span>
+<span class="sd">              A  B</span>
+<span class="sd">        0     0  0</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">size</span><span class="p">(</span><span class="n">fill_value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">fill_value</span><span class="p">]</span> <span class="o">*</span> <span class="n">size</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">fill_value</span>
+        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">template</span><span class="p">)(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">fill_value</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">fill_value</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">template</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">template</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">fill_value</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">template</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">template</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown template types </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">template</span><span class="p">)</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="broadcast_first">
+<a class="viewcode-back" href="../../nppd.html#calcpy.broadcast_first">[docs]</a>
+<span class="k">def</span> <span class="nf">broadcast_first</span><span class="p">(</span><span class="n">fun</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decorator for supporting ``np.ndarray``, ``pd.Series``, and ``pd.DataFrame``.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        fun (callable): Callable that applies to a single element in its first argument.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        callable: Callable that applies to a single element or a ``list``, ``tuple``, ``np.ndarray``,</span>
+<span class="sd">            ``pd.Series``, or ``pd.DataFrame``.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; @broadcast_first</span>
+<span class="sd">        ... def add(x, y):</span>
+<span class="sd">        ...     return x + y</span>
+<span class="sd">        &gt;&gt;&gt; add(1, 2)</span>
+<span class="sd">        3</span>
+<span class="sd">        &gt;&gt;&gt; add([1, 2, 3], 2)</span>
+<span class="sd">        [3, 4, 5]</span>
+<span class="sd">        &gt;&gt;&gt; add(np.array([1, 2, 3]), 2)</span>
+<span class="sd">        array([3, 4, 5])</span>
+<span class="sd">        &gt;&gt;&gt; add(pd.Series([1, 2, 3]), 2)</span>
+<span class="sd">        0    3</span>
+<span class="sd">        1    4</span>
+<span class="sd">        2    5</span>
+<span class="sd">        dtype: int64</span>
+<span class="sd">        &gt;&gt;&gt; add(pd.DataFrame({&quot;A&quot;: 1, &quot;B&quot;: 2}, index=[0]), 2)</span>
+<span class="sd">              A  B</span>
+<span class="sd">        0     3  4</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span> <span class="nf">f</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">def</span> <span class="nf">f0</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">fun</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">ListLike</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)(</span><span class="n">f0</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">vectorize</span><span class="p">(</span><span class="n">f0</span><span class="p">)(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">f0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">&quot;map&quot;</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">f0</span><span class="p">)</span>  <span class="c1"># pandas&gt;=2.1.0</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">applymap</span><span class="p">(</span><span class="n">f0</span><span class="p">)</span>  <span class="c1"># pandas&lt;2.1.0</span>
+        <span class="k">return</span> <span class="n">f0</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">f</span></div>
+
+
+
+<span class="k">def</span> <span class="nf">_fetch_indices</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Auxiliary function for map&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">):</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># avoid conversion to int</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="n">index</span><span class="o">.</span><span class="n">values</span>
+    <span class="k">return</span> <span class="n">results</span>
+
+
+<div class="viewcode-block" id="mapi">
+<a class="viewcode-back" href="../../nppd.html#calcpy.mapi">[docs]</a>
+<span class="k">def</span> <span class="nf">mapi</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">f</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Apply a function on every input element and its index.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        inputs (list | tuple | np.ndarray | pd.Series | pd.DataFrame): Input data to transform</span>
+<span class="sd">        f (callable): Transformation function with some positional arguments:</span>
+<span class="sd">            - For list and tuple: f(value, index) -&gt; new_value</span>
+<span class="sd">            - For ndarray: f(value, index_0, index_1, ..., index_(ndim-1))</span>
+<span class="sd">            - For DataFrame: f(value, index, column) -&gt; new_value</span>
+<span class="sd">            - For Series: f(value, index, name) -&gt; new_value</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list | tuple | np.ndarray | pd.Series | pd.DataFrame: Transformed data with same shape/index/columns</span>
+
+<span class="sd">    Examples:</span>
+
+<span class="sd">        Transform a list.</span>
+
+<span class="sd">        &gt;&gt;&gt; def printall(*args):</span>
+<span class="sd">        ...    return &quot;:&quot;.join(str(arg) for arg in args)</span>
+<span class="sd">        &gt;&gt;&gt; mapi([1, 2, 3], printall)</span>
+<span class="sd">        [&#39;1:0&#39;, &#39;2:1&#39;, &#39;3:2&#39;]</span>
+
+<span class="sd">        Transform a ndarray.</span>
+
+<span class="sd">        &gt;&gt;&gt; from calcpy import add</span>
+<span class="sd">        &gt;&gt;&gt; a = np.ones(shape=(2, 3, 4))</span>
+<span class="sd">        &gt;&gt;&gt; mapi(a, add)</span>
+<span class="sd">        array([[[1., 2., 3., 4.],</span>
+<span class="sd">                [2., 3., 4., 5.],</span>
+<span class="sd">                [3., 4., 5., 6.]],</span>
+<span class="sd">            [[2., 3., 4., 5.],</span>
+<span class="sd">                [3., 4., 5., 6.],</span>
+<span class="sd">                [4., 5., 6., 7.]]])</span>
+
+<span class="sd">        Transform a Series.</span>
+
+<span class="sd">        &gt;&gt;&gt; s = pd.Series(&quot;value&quot;, index=range(3))</span>
+<span class="sd">        &gt;&gt;&gt; mapi(s, printall)</span>
+<span class="sd">        0    value:0:None</span>
+<span class="sd">        1    value:1:None</span>
+<span class="sd">        2    value:2:None</span>
+<span class="sd">        dtype: object</span>
+
+<span class="sd">        Transform a Series with datetime index and Series name.</span>
+
+<span class="sd">        &gt;&gt;&gt; tindex = pd.date_range(&quot;2000-01-01&quot;, &quot;2000-01-03&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; s = pd.Series(&quot;value&quot;, index=tindex, name=&quot;name&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; mapi(s, printall)</span>
+<span class="sd">        2000-01-01    value:2000-01-01 00:00:00:name</span>
+<span class="sd">        2000-01-02    value:2000-01-02 00:00:00:name</span>
+<span class="sd">        2000-01-03    value:2000-01-03 00:00:00:name</span>
+<span class="sd">        Freq: D, Name: name, dtype: object</span>
+
+<span class="sd">        Transform a Series with multi-level index.</span>
+
+<span class="sd">        &gt;&gt;&gt; mindex = pd.DataFrame({&quot;app&quot;: &quot;X&quot;, &quot;date&quot;: tindex}).set_index([&quot;app&quot;, &quot;date&quot;]).index</span>
+<span class="sd">        &gt;&gt;&gt; s = pd.Series(&quot;value&quot;, index=mindex)</span>
+<span class="sd">        &gt;&gt;&gt; mapi(s, printall)</span>
+<span class="sd">        app  date</span>
+<span class="sd">        X    2000-01-01    value:(&#39;X&#39;, Timestamp(&#39;2000-01-01 00:00:00&#39;)):...</span>
+<span class="sd">             2000-01-02    value:(&#39;X&#39;, Timestamp(&#39;2000-01-02 00:00:00&#39;)):...</span>
+<span class="sd">             2000-01-03    value:(&#39;X&#39;, Timestamp(&#39;2000-01-03 00:00:00&#39;)):...</span>
+<span class="sd">        dtype: object</span>
+
+<span class="sd">        Transform a Series to another datatype</span>
+
+<span class="sd">        &gt;&gt;&gt; def sumlen(*args):</span>
+<span class="sd">        ...     return sum(len(arg) for arg in args)</span>
+<span class="sd">        &gt;&gt;&gt; s = pd.Series(&quot;value&quot;, index=[&quot;a&quot;, &quot;b&quot;], name=&quot;name&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; mapi(s, sumlen)  # doctest: +ELLIPSIS</span>
+<span class="sd">        a    10</span>
+<span class="sd">        b    10</span>
+<span class="sd">        Name: name, dtype: int...</span>
+
+<span class="sd">        Transform a DataFrame.</span>
+
+<span class="sd">        &gt;&gt;&gt; df = pd.DataFrame(&#39;hello&#39;, index=range(4), columns=range(3))</span>
+<span class="sd">        &gt;&gt;&gt; mapi(df, printall)</span>
+<span class="sd">                   0          1          2</span>
+<span class="sd">        0  hello:0:0  hello:0:1  hello:0:2</span>
+<span class="sd">        1  hello:1:0  hello:1:1  hello:1:2</span>
+<span class="sd">        2  hello:2:0  hello:2:1  hello:2:2</span>
+<span class="sd">        3  hello:3:0  hello:3:1  hello:3:2</span>
+
+<span class="sd">        Transform a DataFrame with multi-level index.</span>
+
+<span class="sd">        &gt;&gt;&gt; df = pd.DataFrame(&quot;value&quot;, index=mindex, columns=[&quot;a&quot;])</span>
+<span class="sd">        &gt;&gt;&gt; print(mapi(df, printall))</span>
+<span class="sd">                                                                      a</span>
+<span class="sd">        app date</span>
+<span class="sd">        X   2000-01-01  value:(&#39;X&#39;, Timestamp(&#39;2000-01-01 00:00:00&#39;)):a</span>
+<span class="sd">            2000-01-02  value:(&#39;X&#39;, Timestamp(&#39;2000-01-02 00:00:00&#39;)):a</span>
+<span class="sd">            2000-01-03  value:(&#39;X&#39;, Timestamp(&#39;2000-01-03 00:00:00&#39;)):a</span>
+
+<span class="sd">        Handle empty input.</span>
+
+<span class="sd">        &gt;&gt;&gt; s = pd.Series(dtype=object, name=&#39;empty&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; mapi(s, printall)</span>
+<span class="sd">        Series([], Name: empty, dtype: object)</span>
+
+<span class="sd">        Create a DataFrame whose elements are all the same as index.</span>
+
+<span class="sd">        &gt;&gt;&gt; from calcpy import arggetter</span>
+<span class="sd">        &gt;&gt;&gt; index = pd.date_range(&quot;2000-01-01&quot;, &quot;2000-01-03&quot;)</span>
+<span class="sd">        &gt;&gt;&gt; df = pd.DataFrame(index=index, columns=[&quot;A&quot;, &quot;B&quot;])</span>
+<span class="sd">        &gt;&gt;&gt; mapi(df, arggetter(1))</span>
+<span class="sd">                            A          B</span>
+<span class="sd">        2000-01-01 2000-01-01 2000-01-01</span>
+<span class="sd">        2000-01-02 2000-01-02 2000-01-02</span>
+<span class="sd">        2000-01-03 2000-01-03 2000-01-03</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">empty</span><span class="p">(</span><span class="n">inputs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">full_like</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">inputs</span><span class="p">)([</span><span class="n">f</span><span class="p">(</span><span class="n">inp</span><span class="p">,</span> <span class="n">idx</span><span class="p">)</span> <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">inp</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">inputs</span><span class="p">)])</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,)</span> <span class="o">+</span> <span class="n">NDFrame</span><span class="p">):</span>
+        <span class="n">vf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vectorize</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+            <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">inputs</span><span class="o">.</span><span class="n">shape</span><span class="p">],</span> <span class="n">indexing</span><span class="o">=</span><span class="s1">&#39;ij&#39;</span><span class="p">)</span>
+            <span class="n">results</span> <span class="o">=</span> <span class="n">vf</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="o">*</span><span class="n">indices</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">NDFrame</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">):</span>
+                <span class="n">indices</span> <span class="o">=</span> <span class="n">_fetch_indices</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+                <span class="n">result_data</span> <span class="o">=</span> <span class="n">vf</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">inputs</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+                <span class="n">idxs</span> <span class="o">=</span> <span class="n">_fetch_indices</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+                <span class="n">cols</span> <span class="o">=</span> <span class="n">_fetch_indices</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+                <span class="n">indices</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">idxs</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">indexing</span><span class="o">=</span><span class="s1">&#39;ij&#39;</span><span class="p">)</span>
+                <span class="n">result_data</span> <span class="o">=</span> <span class="n">vf</span><span class="p">(</span><span class="n">inputs</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
+            <span class="n">results</span> <span class="o">=</span> <span class="n">full_like</span><span class="p">(</span><span class="n">inputs</span><span class="p">,</span> <span class="n">result_data</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<span class="k">def</span> <span class="nf">_minmaxvalue</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="o">*</span><span class="n">ignored_args</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Auxiliary function to return the min and max values for a given dtype.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">sys</span><span class="o">.</span><span class="n">maxsize</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">maxsize</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="k">return</span> <span class="o">-</span><span class="n">inf</span><span class="p">,</span> <span class="n">inf</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span>
+    <span class="k">for</span> <span class="n">supertype</span> <span class="ow">in</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span><span class="p">]:</span>  <span class="c1"># need to be checked before np.integer</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">issubdtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">supertype</span><span class="p">):</span>
+            <span class="n">unit</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime_data</span><span class="p">(</span><span class="n">dtype</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>   <span class="c1"># fetch time unit such as &#39;ns&#39;,&#39;us&#39;,&#39;s&#39;, or &#39;generic&#39;</span>
+            <span class="k">if</span> <span class="n">unit</span> <span class="o">==</span> <span class="s2">&quot;generic&quot;</span><span class="p">:</span>
+                <span class="n">unit</span> <span class="o">=</span> <span class="s2">&quot;ns&quot;</span>
+            <span class="n">iinfo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">supertype</span><span class="p">(</span><span class="n">iinfo</span><span class="o">.</span><span class="n">min</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">unit</span><span class="p">),</span> <span class="n">supertype</span><span class="p">(</span><span class="n">iinfo</span><span class="o">.</span><span class="n">max</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">issubdtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">):</span>
+        <span class="n">iinfo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">iinfo</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">iinfo</span><span class="o">.</span><span class="n">max</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">issubdtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">):</span>
+        <span class="n">finfo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">finfo</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">finfo</span><span class="o">.</span><span class="n">max</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="s2">&quot;max&quot;</span><span class="p">):</span>  <span class="c1"># such as datetime.datetime, datetime.date, datetime.time, pd.Timestamp, pd.Timedelta</span>
+        <span class="k">return</span> <span class="n">dtype</span><span class="o">.</span><span class="n">min</span><span class="p">,</span> <span class="n">dtype</span><span class="o">.</span><span class="n">max</span>
+    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported type: </span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span> <span class="nf">maxvalue</span><span class="p">(</span><span class="n">dtype</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the max value of a type.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        dtype (type): Type to get max value</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Max value of the type</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(int)</span>
+<span class="sd">        9223372036854775807</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(float)</span>
+<span class="sd">        inf</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(bool)</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; import datetime</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(datetime.datetime)</span>
+<span class="sd">        datetime.datetime(9999, 12, 31, 23, 59, 59, 999999)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(datetime.date)</span>
+<span class="sd">        datetime.date(9999, 12, 31)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(datetime.time)</span>
+<span class="sd">        datetime.time(23, 59, 59, 999999)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(datetime.timedelta)</span>
+<span class="sd">        datetime.timedelta(days=999999999, seconds=86399, microseconds=999999)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(np.int64)</span>
+<span class="sd">        9223372036854775807</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(np.float64)  # doctest: +SKIP</span>
+<span class="sd">        1.7976931348623157e+308</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(np.datetime64)  # doctest: +SKIP</span>
+<span class="sd">        numpy.datetime64(&#39;2262-04-11T23:47:16.854775807&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(np.timedelta64)  # doctest: +SKIP</span>
+<span class="sd">        numpy.timedelta64(9223372036854775807,&#39;ns&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(pd.Timestamp)</span>
+<span class="sd">        Timestamp(&#39;2262-04-11 23:47:16.854775807&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; maxvalue(pd.Timedelta)</span>
+<span class="sd">        Timedelta(&#39;106751 days 23:47:16.854775807&#39;)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">mx</span> <span class="o">=</span> <span class="n">_minmaxvalue</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mx</span>
+
+
+<span class="k">def</span> <span class="nf">minvalue</span><span class="p">(</span><span class="n">dtype</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the min value of a type.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        dtype (type): Type to get min value</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Min value of the type</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(int)</span>
+<span class="sd">        -9223372036854775808</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(float)</span>
+<span class="sd">        -inf</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(bool)</span>
+<span class="sd">        False</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(datetime.datetime)</span>
+<span class="sd">        datetime.datetime(1, 1, 1, 0, 0)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(datetime.date)</span>
+<span class="sd">        datetime.date(1, 1, 1)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(datetime.time)</span>
+<span class="sd">        datetime.time(0, 0)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(datetime.timedelta)</span>
+<span class="sd">        datetime.timedelta(days=-999999999)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(np.int64)</span>
+<span class="sd">        -9223372036854775808</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(np.float64)  # doctest: +SKIP</span>
+<span class="sd">        -1.7976931348623157e+308</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(np.datetime64)  # doctest: +SKIP</span>
+<span class="sd">        numpy.datetime64(&#39;1677-09-21T00:12:43.145224193&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(np.timedelta64)  # doctest: +SKIP</span>
+<span class="sd">        numpy.timedelta64(-9223372036854775807,&#39;ns&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(pd.Timestamp)</span>
+<span class="sd">        Timestamp(&#39;1677-09-21 00:12:43.145224193&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; minvalue(pd.Timedelta)</span>
+<span class="sd">        Timedelta(&#39;-106752 days +00:12:43.145224193&#39;)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">mn</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_minmaxvalue</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mn</span>
+
+
+<span class="k">def</span> <span class="nf">difftype</span><span class="p">(</span><span class="n">dtype</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Determine the result type of subtracting two values of the given data type.</span>
+
+<span class="sd">    This function handles Python built-in types, NumPy types, and Pandas-compatible types.</span>
+<span class="sd">    For datetime types, returns the corresponding timedelta type. For numeric and timedelta</span>
+<span class="sd">    types, returns the input type itself.</span>
+
+<span class="sd">    Psarameters:</span>
+<span class="sd">        dtype: A type object (e.g., datetime.datetime, np.int64, np.dtype(&#39;datetime64[ns]&#39;))</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        type: The resulting type of the subtraction operation</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        NotImplementedError: If the input type doesn&#39;t support subtraction</span>
+
+<span class="sd">    Examples:</span>
+
+<span class="sd">        Python built-in types</span>
+
+<span class="sd">        &gt;&gt;&gt; difftype(int)</span>
+<span class="sd">        &lt;class &#39;int&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; difftype(float)</span>
+<span class="sd">        &lt;class &#39;float&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; import datetime</span>
+<span class="sd">        &gt;&gt;&gt; difftype(datetime.datetime)</span>
+<span class="sd">        &lt;class &#39;datetime.timedelta&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; difftype(datetime.timedelta)</span>
+<span class="sd">        &lt;class &#39;datetime.timedelta&#39;&gt;</span>
+
+<span class="sd">        NumPy scalar types</span>
+
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; difftype(np.int32)</span>
+<span class="sd">        &lt;class &#39;numpy.int32&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; difftype(np.float64)</span>
+<span class="sd">        &lt;class &#39;numpy.float64&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; difftype(np.datetime64)</span>
+<span class="sd">        &lt;class &#39;numpy.timedelta64&#39;&gt;</span>
+<span class="sd">        &gt;&gt;&gt; difftype(np.timedelta64)</span>
+<span class="sd">        &lt;class &#39;numpy.timedelta64&#39;&gt;</span>
+
+<span class="sd">        NumPy dtype objects</span>
+
+<span class="sd">        &gt;&gt;&gt; difftype(np.dtype(&#39;datetime64[ns]&#39;))</span>
+<span class="sd">        dtype(&#39;&lt;m8[ns]&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; difftype(np.dtype(&#39;timedelta64[ns]&#39;))</span>
+<span class="sd">        dtype(&#39;&lt;m8[ns]&#39;)</span>
+
+<span class="sd">        Unsupported types</span>
+
+<span class="sd">        &gt;&gt;&gt; difftype(str)</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">        ...</span>
+<span class="sd">        NotImplementedError: dtype &lt;class &#39;str&#39;&gt; is not supported for difference operation</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span>
+    <span class="k">if</span> <span class="n">dtype</span> <span class="ow">is</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="ow">and</span> <span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s1">&#39;M&#39;</span><span class="p">:</span>  <span class="c1"># Handle NumPy datetime dtype objects with units</span>
+        <span class="c1"># Extract time unit from dtype name (e.g., &#39;ns&#39; from &#39;datetime64[ns]&#39;)</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">dtype</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">if</span> <span class="s1">&#39;[&#39;</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
+            <span class="n">unit</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;[&#39;</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;]&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;timedelta64[</span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s1">]&#39;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span>
+
+    <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="nb">type</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">Number</span><span class="p">))</span> <span class="ow">or</span> \
+            <span class="n">dtype</span> <span class="ow">in</span> <span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">timedelta64</span><span class="p">)</span> <span class="ow">or</span> \
+            <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="ow">and</span> <span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="s1">&#39;iufcm&#39;</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">dtype</span>
+
+    <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;dtype </span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2"> is not supported for difference operation&quot;</span><span class="p">)</span>
+</pre></div>
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="main navigation">
+        <div class="sphinxsidebarwrapper">
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">Quick search</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="related" role="navigation" aria-label="related navigation">
+      <h3>Navigation</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../../genindex.html" title="General Index"
+             >index</a></li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">calcpy  documentation</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">calcpy._nppd</a></li> 
+      </ul>
+    </div>
+    <div class="footer" role="contentinfo">
+    &#169; Copyright .
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 7.3.7.
+    </div>
+  </body>
+</html>
